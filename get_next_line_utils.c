@@ -28,9 +28,9 @@ int	has_newline(char *str)
 	return (0);
 }
 
-int	ft_strlen(char *str)
+size_t	ft_strlen(char *str)
 {
-	int	i;
+	size_t	i;
 
 	if (!str)
 		return (0);
@@ -40,12 +40,11 @@ int	ft_strlen(char *str)
 	return (i);
 }
 
-
-int	ft_strlcat(char *dst, char *src, int size)
+size_t	ft_strlcat(char *dst, char *src, size_t size)
 {
-	int	dst_len;
-	int	src_len;
-	int	i;
+	size_t	dst_len;
+	size_t	src_len;
+	size_t	i;
 
 	dst_len = 0;
 	while (dst_len < size && dst[dst_len])
@@ -65,9 +64,9 @@ int	ft_strlcat(char *dst, char *src, int size)
 
 char	*ft_strjoin(char *s1, char *s2)
 {
-	int	len_s1;
-	int	len_s2;
-	char	*r;
+	size_t		len_s1;
+	size_t		len_s2;
+	char		*r;
 
 	if (!s1)
 		s1 = "";
@@ -84,6 +83,8 @@ char	*ft_strjoin(char *s1, char *s2)
 
 char	*ft_free(char **ptr)
 {
+	if (!ptr)
+		return (NULL);
 	free(*ptr);
 	*ptr = NULL;
 	return (NULL);

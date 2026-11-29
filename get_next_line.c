@@ -30,7 +30,7 @@ static char	*read_to_save(int fd, char *save)
 	if (!buffer)
 		return (ft_free(&save));
 	bytes_read = 1;
-	while (bytes_read > 0 && !has_newline(save))
+	while (has_newline(save) == 0)
 	{
 		bytes_read = read(fd, buffer, BUFFER_SIZE);
 		if (bytes_read <= 0)
@@ -49,8 +49,8 @@ static char	*read_to_save(int fd, char *save)
 static char	*extract_line(char *save)
 {
 	char	*line;
-	int	i;
-	int	len;
+	int		i;
+	int		len;
 
 	len = 0;
 	while (save[len] && save[len] != '\n')
@@ -96,7 +96,7 @@ char	*get_next_line(int fd)
 	static char	*save;
 	char		*line;
 
-	if (BUFFER_SIZE <= 0 || fd < 0 || read(fd, NULL, 0) == -1)
+	if (BUFFER_SIZE <= 0 || fd < 0)
 		return (ft_free(&save));
 	save = read_to_save(fd, save);
 	if (!save || save[0] == '\0')

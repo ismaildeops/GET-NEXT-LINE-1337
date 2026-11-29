@@ -23,8 +23,8 @@
 char	*get_next_line(int fd);
 int		has_newline(char *str);
 char	*ft_strjoin(char *s1, char *s2);
-int	ft_strlen(char *str);
-int	ft_strlcat(char *dst, char *src, int size);
+size_t	ft_strlen(char *str);
+size_t	ft_strlcat(char *dst, char *src, size_t size);
 char	*ft_free(char **ptr);
 
 #endif

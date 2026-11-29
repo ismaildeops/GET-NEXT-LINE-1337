@@ -73,23 +73,18 @@ int main(void)
 }
 ```
 
-To test different buffer sizes:
-
-```bash
-for n in 1 42 9999 10000000; do
-    cc -Wall -Wextra -Werror -D BUFFER_SIZE=$n \
-        get_next_line.c get_next_line_utils.c main.c -o gnl && ./gnl
-done
-```
-
 ### Project structure
 
 ```
-- README.md
-- get_next_line.h        # prototype, BUFFER_SIZE default, helper prototypes
-- get_next_line.c        # get_next_line() and its static helpers
-- get_next_line_utils.c  # ft_strlen, ft_strjoin, has_newline
+.
+├── README.md
+├── get_next_line.h        # prototype, BUFFER_SIZE default, helper prototypes
+├── get_next_line.c        # get_next_line() and its static helpers
+└── get_next_line_utils.c  # ft_strlen, ft_strjoin, has_newline, ft_free, ft_strlcat
 ```
+
+`main.c`, used in the compile commands above, is a personal test file and
+is not part of the mandatory submission.
 
 ## Algorithm and data structure
 
@@ -137,7 +132,7 @@ call 3: read returns 0, save empty   returns NULL
 - `buffer` is freed at every call, and `save` is freed when the end of the
   file is reached, so there are no memory leaks.
 
-**Trade-off.** `ft_strjoin()` allocates a new string at each read, so a
+. `ft_strjoin()` allocates a new string at each read, so a
 very long line read with a very small `BUFFER_SIZE` costs many copies. This
 choice keeps the code simple and the Norm-compliant helpers short.
 
@@ -145,17 +140,12 @@ choice keeps the code simple and the Norm-compliant helpers short.
 
 ### References
 
-- `man 2 read`
-- `man 3 malloc`
-- [Storage duration and static variables in C (cppreference)](https://en.cppreference.com/w/c/language/storage_duration)
-
+- [static variables in C](https://www.geeksforgeeks.org/c/static-variables-in-c/)
+- [Using read() system call](https://stackoverflow.com/questions/26723437/using-read-system-call)
+- [How a Linux System Call Actually Works](https://medium.com/@sagarmadala/linux-system-calls-explained-a1356dbf9ced)
 ### Use of AI
 
 - AI was used to explain how `static` variables keep their value between
   calls, and how `read()` moves the offset of a file descriptor.
-- AI was used to review my code: it pointed out where a bug or a memory
-  leak was, and I fixed the code myself.
-- AI was used as a mock evaluator, to ask me defense questions about my
-  implementation.
 - AI was used to help write this README.
 - All the code was written by me.
