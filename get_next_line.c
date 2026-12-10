@@ -26,18 +26,18 @@ static char	*read_to_save(int fd, char *save)
 	char	*buffer;
 	ssize_t	bytes_read;
 
-	buffer = malloc(BUFFER_SIZE + 1);
+	buffer = malloc((size_t)BUFFER_SIZE + 1);
 	if (!buffer)
 		return (ft_free(&save));
 	bytes_read = 1;
-	while (has_newline(save) == 0)
+	while (bytes_read > 0 && has_newline(save) == 0)
 	{
 		bytes_read = read(fd, buffer, BUFFER_SIZE);
 		if (bytes_read <= 0)
 			break ;
 		buffer[bytes_read] = '\0';
 		save = join_free(save, buffer);
-		if (!save)
+		if (!save || has_newline(save) == 1)
 			break ;
 	}
 	free(buffer);

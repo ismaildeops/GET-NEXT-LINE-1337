@@ -26,6 +26,8 @@ char *get_next_line(int fd);
 - The returned line is allocated with `malloc()`: the caller must free it.
 - Allowed external functions: `read`, `malloc`, `free`. The use of `libft`,
   `lseek()` and global variables is forbidden.
+- **Bonus:** it can read from several file descriptors at the same time,
+  without mixing their content, using only one `static` variable.
 
 ## Instructions
 
@@ -33,15 +35,25 @@ char *get_next_line(int fd);
 
 There is no Makefile. The files are compiled together with a test program,
 using `cc` and the flags `-Wall -Wextra -Werror`. The size of the buffer
-given to `read()` is set with `-D BUFFER_SIZE=n`:
+given to `read()` is set with `-D BUFFER_SIZE=n`.
+
+Mandatory part:
 
 ```bash
-cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 \
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=5 \
     get_next_line.c get_next_line_utils.c main.c -o gnl
 ```
 
+Bonus part (use only the `_bonus` files, never mix them with the mandatory
+ones):
+
+```bash
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=5 \
+    get_next_line_bonus.c get_next_line_utils_bonus.c main.c -o gnl_bonus
+```
+
 The project also compiles without the `-D BUFFER_SIZE` flag: a default
-value is defined in `get_next_line.h`.
+value is defined in the header.
 
 ### Usage
 
@@ -73,18 +85,33 @@ int main(void)
 }
 ```
 
+With the bonus (`#include "get_next_line_bonus.h"`), several file
+descriptors can be read in turn. Each one keeps its own position:
+
+```c
+    line = get_next_line(fd1);   /* first line of file 1  */
+    free(line);
+    line = get_next_line(fd2);   /* first line of file 2  */
+    free(line);
+    line = get_next_line(fd1);   /* second line of file 1 */
+    free(line);
+```
+
 ### Project structure
 
 ```
 .
 ├── README.md
-├── get_next_line.h        # prototype, BUFFER_SIZE default, helper prototypes
-├── get_next_line.c        # get_next_line() and its static helpers
-└── get_next_line_utils.c  # ft_strlen, ft_strjoin, has_newline, ft_free, ft_strlcat
+├── get_next_line.h              # prototypes, BUFFER_SIZE default
+├── get_next_line.c              # get_next_line() and its static helpers
+├── get_next_line_utils.c        # ft_strlen, ft_strjoin, has_newline, ft_free, ft_strlcat
+├── get_next_line_bonus.h        # same as the header, with its own include guard
+├── get_next_line_bonus.c        # get_next_line() with one saved string per fd
+└── get_next_line_utils_bonus.c  # same helpers as get_next_line_utils.c
 ```
 
 `main.c`, used in the compile commands above, is a personal test file and
-is not part of the mandatory submission.
+is not part of the submission.
 
 ## Algorithm and data structure
 
@@ -124,17 +151,55 @@ call 3: read returns 0, save empty   returns NULL
   calls without a global variable (forbidden). `read()` may read more than
   one line at once, and the kernel does not let us read those bytes again,
   so they must be saved.
-- The loop stops as soon as a `\n` is in `save`, so the function reads as
-  little as possible and never reads the whole file at once.
+- The loop stops as soon as a `\n` is in `save`, and it does not call
+  `read()` at all when `save` already contains a full line. The function
+  reads as little as possible and never waits for data it does not need.
 - The line is built from `save` and not directly from `buffer`, so the
   result is correct for any `BUFFER_SIZE` (1, 9999, 10000000...) and for
   lines longer or shorter than the buffer.
 - `buffer` is freed at every call, and `save` is freed when the end of the
   file is reached, so there are no memory leaks.
 
-. `ft_strjoin()` allocates a new string at each read, so a
+**Trade-off.** `ft_strjoin()` allocates a new string at each read, so a
 very long line read with a very small `BUFFER_SIZE` costs many copies. This
 choice keeps the code simple and the Norm-compliant helpers short.
+
+### Bonus: multiple file descriptors
+
+**Problem.** With a single `static char *save`, all file descriptors would
+share the same leftover text. After `get_next_line(3)` then
+`get_next_line(4)`, the remainder of fd 3 would be glued to the first line
+of fd 4.
+
+**Solution.** The helpers are the same as in the mandatory part, because
+they work on one string given as a parameter. Only `get_next_line()`
+changes: the static variable becomes an array with one slot per file
+descriptor.
+
+```c
+static char	*save[1048576];
+```
+
+`save[fd]` is the leftover of that file descriptor and nothing else. It is
+still **one** static variable (one array), and all slots start at `NULL`.
+
+```
+get_next_line(3)  ->  save[3] = "de"
+get_next_line(4)  ->  save[4] = "w"      (save[3] is not touched)
+get_next_line(3)  ->  continues from "de"
+```
+
+**Bounds check.** `fd` is used as an index, so a value outside the array
+(`fd < 0` or `fd >= 1048576`) is rejected with `NULL` before any access.
+Otherwise `ft_free(&save[fd])` would free and write in memory that does not
+belong to the array.
+
+**Memory.** The array has 1048576 slots of 8 bytes, so about 8 MB. It is
+stored in static memory (`.bss`), not on the stack. The value 1048576 is the
+default `fs.nr_open` limit on Linux, the highest value a file descriptor can
+reach. A slot is freed when its file descriptor reaches the end of the file
+or an error; if the caller stops reading earlier, that slot stays allocated
+until the program exits.
 
 ## Resources
 
@@ -143,9 +208,13 @@ choice keeps the code simple and the Norm-compliant helpers short.
 - [static variables in C](https://www.geeksforgeeks.org/c/static-variables-in-c/)
 - [Using read() system call](https://stackoverflow.com/questions/26723437/using-read-system-call)
 - [How a Linux System Call Actually Works](https://medium.com/@sagarmadala/linux-system-calls-explained-a1356dbf9ced)
+
 ### Use of AI
 
 - AI was used to explain how `static` variables keep their value between
   calls, and how `read()` moves the offset of a file descriptor.
+- AI was used to review the finished code and to point out a behavior
+  problem in `read_to_save()` (an unnecessary `read()` call), which I fixed
+  myself.
 - AI was used to help write this README.
 - All the code was written by me.
