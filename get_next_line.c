@@ -97,7 +97,7 @@ char	*get_next_line(int fd)
 	char		*line;
 
 	if (BUFFER_SIZE <= 0 || fd < 0)
-		return (ft_free(&save));
+		return (NULL);
 	save = read_to_save(fd, save);
 	if (!save || save[0] == '\0')
 		return (ft_free(&save));

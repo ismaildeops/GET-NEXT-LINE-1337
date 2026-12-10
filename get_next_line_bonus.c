@@ -93,10 +93,10 @@ static char	*update_save(char *save, int i)
 
 char	*get_next_line(int fd)
 {
-	static char	*save[1048576];
+	static char	*save[1024];
 	char		*line;
 
-	if (BUFFER_SIZE <= 0 || fd < 0 || fd >= 1048576)
+	if (BUFFER_SIZE <= 0 || fd < 0 || fd >= 1024)
 		return (NULL);
 	save[fd] = read_to_save(fd, save[fd]);
 	if (!save[fd] || save[fd][0] == '\0')
