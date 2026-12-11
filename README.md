@@ -1,220 +1,284 @@
 *This project has been created as part of the 42 curriculum by ilaakoub.*
 
+
 # get_next_line
 
 ## Description
 
-**get_next_line** is a function that reads a file descriptor and returns
-one line at a time, each time it is called. The goal is to learn how
-`static` variables keep their value between calls, how `read()` works on a
-file descriptor, and how to manage heap memory without leaks.
+`get_next_line` is a function that reads from a file descriptor and returns one line at a time, each time it is called.
 
-The function prototype is:
+The goal is to understand:
 
-```c
-char *get_next_line(int fd);
+- How `static` variables retain their values between function calls.
+- How `read()` works with file descriptors.
+- How to manage heap memory and avoid memory leaks.
+
+**Function prototype:**
+
+```
+char	*get_next_line(int fd);
 ```
 
-### Behavior
+## Behavior
 
-- Each call returns the next line of the file, **including the terminating
-  `\n`**. The only exception is the last line of a file that does not end
-  with `\n`.
-- It returns `NULL` when there is nothing else to read, or when an error
-  occurred.
-- It works on regular files and on the standard input.
-- The returned line is allocated with `malloc()`: the caller must free it.
-- Allowed external functions: `read`, `malloc`, `free`. The use of `libft`,
-  `lseek()` and global variables is forbidden.
-- **Bonus:** it can read from several file descriptors at the same time,
-  without mixing their content, using only one `static` variable.
+- Each call returns the next line, including the terminating `\n`.
+- The last line is returned without `\n` if the file does not end with one.
+- Returns `NULL` when there is nothing left to read or when an error occurs.
+- Works with regular files and standard input.
+- The returned line is allocated using `malloc()`, so the caller must free it.
+- Allowed external functions: `read()`, `malloc()`, and `free()`.
+- Using Libft, `lseek()`, and global variables is forbidden.
+
+**Bonus:** Supports reading from multiple file descriptors simultaneously without mixing their contents, using only one static variable.
 
 ## Instructions
 
 ### Compilation
 
-There is no Makefile. The files are compiled together with a test program,
-using `cc` and the flags `-Wall -Wextra -Werror`. The size of the buffer
-given to `read()` is set with `-D BUFFER_SIZE=n`.
+There is no Makefile. Compile the source files together with a test program using `cc` and the flags `-Wall -Wextra -Werror`.
 
-Mandatory part:
+The buffer size is defined at compilation time using `-D BUFFER_SIZE=n`.
 
-```bash
+**Mandatory part:**
+
+```
 cc -Wall -Wextra -Werror -D BUFFER_SIZE=5 \
     get_next_line.c get_next_line_utils.c main.c -o gnl
 ```
 
-Bonus part (use only the `_bonus` files, never mix them with the mandatory
-ones):
+**Bonus part:**
 
-```bash
+Use only the bonus files. Never mix them with the mandatory files.
+
+```
 cc -Wall -Wextra -Werror -D BUFFER_SIZE=5 \
     get_next_line_bonus.c get_next_line_utils_bonus.c main.c -o gnl_bonus
 ```
 
-The project also compiles without the `-D BUFFER_SIZE` flag: a default
-value is defined in the header.
+The project also compiles without the `-D BUFFER_SIZE` flag because a default value is defined in the header.
 
-### Usage
+## Usage
 
-Include the header, open a file, and call `get_next_line()` in a loop until
-it returns `NULL`. Free every line after using it:
+Include the header, open a file, and call `get_next_line()` in a loop until it returns `NULL`.
 
-```c
+Remember to free every returned line after using it.
+
+```
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include "get_next_line.h"
 
-int main(void)
+int	main(void)
 {
-    int     fd;
-    char    *line;
+	int		fd;
+	char	*line;
 
-    fd = open("test.txt", O_RDONLY);
-    if (fd < 0)
-        return (1);
-    while ((line = get_next_line(fd)))
-    {
-        printf("%s", line);
-        free(line);
-    }
-    close(fd);
-    return (0);
+	fd = open("test.txt", O_RDONLY);
+	if (fd < 0)
+		return (1);
+	while ((line = get_next_line(fd)))
+	{
+		printf("%s", line);
+		free(line);
+	}
+	close(fd);
+	return (0);
 }
 ```
 
-With the bonus (`#include "get_next_line_bonus.h"`), several file
-descriptors can be read in turn. Each one keeps its own position:
+### Reading from multiple file descriptors (Bonus)
 
-```c
-    line = get_next_line(fd1);   /* first line of file 1  */
-    free(line);
-    line = get_next_line(fd2);   /* first line of file 2  */
-    free(line);
-    line = get_next_line(fd1);   /* second line of file 1 */
-    free(line);
-```
-
-### Project structure
+With the bonus implementation (`#include "get_next_line_bonus.h"`), multiple file descriptors can be read in turn. Each descriptor maintains its own remaining content.
 
 ```
-.
-├── README.md
-├── get_next_line.h              # prototypes, BUFFER_SIZE default
-├── get_next_line.c              # get_next_line() and its static helpers
-├── get_next_line_utils.c        # ft_strlen, ft_strjoin, has_newline, ft_free, ft_strlcat
-├── get_next_line_bonus.h        # same as the header, with its own include guard
-├── get_next_line_bonus.c        # get_next_line() with one saved string per fd
-└── get_next_line_utils_bonus.c  # same helpers as get_next_line_utils.c
+line = get_next_line(fd1);   /* First line of file 1 */
+free(line);
+
+line = get_next_line(fd2);   /* First line of file 2 */
+free(line);
+
+line = get_next_line(fd1);   /* Second line of file 1 */
+free(line);
 ```
 
-`main.c`, used in the compile commands above, is a personal test file and
-is not part of the submission.
+## Project Structure
 
-## Algorithm and data structure
+The project contains the following files:
 
-**Data structure.** The only state kept between two calls is one
-`static char *save`: a heap-allocated string that contains the characters
-already read from the file but not yet returned to the caller. A temporary
-`buffer` of `BUFFER_SIZE + 1` bytes is used for each call to `read()` and is
-freed before the function returns.
+- `get_next_line.c`: Main function and mandatory implementation.
+- `get_next_line_utils.c`: Helper functions.
+- `get_next_line.h`: Mandatory header.
+- `get_next_line_bonus.c`: Bonus implementation.
+- `get_next_line_utils_bonus.c`: Bonus helper functions.
+- `get_next_line_bonus.h`: Bonus header.
 
-**Algorithm.** Each call to `get_next_line(fd)` does three steps:
+`main.c` is a personal test file and is not part of the submission.
 
-1. **Read into `save`.** While `save` does not contain a `\n`, call
-   `read(fd, buffer, BUFFER_SIZE)`. If `read()` returns a positive number
-   of bytes, end the buffer with `'\0'` and append it to `save` with
-   `ft_strjoin()`. If `read()` returns `0` (end of file) or `-1` (error),
-   stop reading.
-2. **Check if there is something to return.** If `save` is `NULL` or empty,
-   free it, set it to `NULL` and return `NULL`.
-3. **Extract the line and update `save`.**
-   - `extract_line()` copies the characters from the start of `save` up to
-     and including the first `\n` (or up to the end of the string) into a
-     new string: this is the returned line.
-   - `update_save()` allocates a new string with the characters that come
-     after the line, frees the old `save`, and replaces it.
+## Algorithm and Data Structure
 
-Example with the file `"ab\ncd\n"` and `BUFFER_SIZE = 42`:
+### Data Structure
+
+The only state kept between calls is one static variable:
 
 ```
-call 1: read -> save = "ab\ncd\n"   returns "ab\n"   save = "cd\n"
-call 2: no read needed (\n in save)  returns "cd\n"   save = ""
-call 3: read returns 0, save empty   returns NULL
+static char	*save;
 ```
 
-**Why this design.**
+`save` is a heap-allocated string containing characters already read from the file but not yet returned to the caller.
 
-- A `static` variable is the only way to keep the extra characters between
-  calls without a global variable (forbidden). `read()` may read more than
-  one line at once, and the kernel does not let us read those bytes again,
-  so they must be saved.
-- The loop stops as soon as a `\n` is in `save`, and it does not call
-  `read()` at all when `save` already contains a full line. The function
-  reads as little as possible and never waits for data it does not need.
-- The line is built from `save` and not directly from `buffer`, so the
-  result is correct for any `BUFFER_SIZE` (1, 9999, 10000000...) and for
-  lines longer or shorter than the buffer.
-- `buffer` is freed at every call, and `save` is freed when the end of the
-  file is reached, so there are no memory leaks.
+A temporary buffer of `BUFFER_SIZE + 1` bytes is allocated inside `get_next_line()`, passed to `read_to_save()` for reading, and freed before returning.
 
-**Trade-off.** `ft_strjoin()` allocates a new string at each read, so a
-very long line read with a very small `BUFFER_SIZE` costs many copies. This
-choice keeps the code simple and the Norm-compliant helpers short.
+### Algorithm
 
-### Bonus: multiple file descriptors
+Each call to `get_next_line(fd)` follows three steps:
 
-**Problem.** With a single `static char *save`, all file descriptors would
-share the same leftover text. After `get_next_line(3)` then
-`get_next_line(4)`, the remainder of fd 3 would be glued to the first line
-of fd 4.
+**1. Read into `save` (`read_to_save()`).**
 
-**Solution.** The helpers are the same as in the mandatory part, because
-they work on one string given as a parameter. Only `get_next_line()`
-changes: the static variable becomes an array with one slot per file
-descriptor.
+- Tracks the current string length (`len`), allocated buffer size (`capacity`), and a newline flag initialized using `has_newline(save)`.
+- While no newline is found, calls `read(fd, buffer, BUFFER_SIZE)`.
+- When bytes are read, appends the new data to `save` using `join_free()`.
+- Checks `has_newline(buffer)` on the newly read chunk only.
+- Stops when a newline is found, EOF (`0`) is reached, or an error (`-1`) occurs.
 
-```c
+**2. Validate remaining data.**
+
+If `save` is `NULL` or empty (`save[0] == '\0'`), it is freed using `ft_free(&save)` and the function returns `NULL`.
+
+**3. Extract the line and update `save`.**
+
+- `extract_line()` copies characters from the beginning of `save` up to and including the first newline, or up to the end of the string if no newline exists.
+- `update_save()` allocates a new string containing the remaining characters after the extracted line, frees the old `save`, and replaces it with the new string.
+
+### Example
+
+Consider the file `"ab\ncd\n"` with `BUFFER_SIZE = 42`:
+
+```
+Call 1:
+    read() -> save = "ab\ncd\n"
+    returns "ab\n"
+    save = "cd\n"
+
+Call 2:
+    No read needed (newline already exists in save).
+    returns "cd\n"
+    save = ""
+
+Call 3:
+    read() returns 0 (EOF).
+    save is empty.
+    returns NULL.
+```
+
+### Why This Design?
+
+**1. Linear O(N) performance on large lines**
+
+Instead of reallocating and copying the entire `save` string after every `read()` call, `join_free()` tracks `len` and doubles the allocated capacity whenever more space is needed.
+
+Additionally, `has_newline(buffer)` scans only the newly read chunk rather than rescanning `save` from the beginning.
+
+This avoids O(N²) behavior on long lines with small `BUFFER_SIZE` values, such as `BUFFER_SIZE = 1`.
+
+**2. Minimal system calls**
+
+- Reading stops as soon as a newline is found.
+- If `save` already contains a complete line from a previous call, `read()` is skipped.
+
+**3. Support for different BUFFER_SIZE values**
+
+Since the line is assembled inside `save` rather than returned directly from the temporary buffer, the implementation works consistently with different buffer sizes, such as:
+
+- `BUFFER_SIZE = 1`
+- `BUFFER_SIZE = 42`
+- `BUFFER_SIZE = 10000000`
+
+**4. Memory management**
+
+- The temporary buffer is freed at the end of `read_to_save()`.
+- The remaining `save` content is freed when EOF is reached or a read error occurs.
+- Every returned line is independently allocated and must be freed by the caller.
+
+## Bonus: Multiple File Descriptors
+
+### The Problem
+
+With a single static `char *save`, all file descriptors would share the same remaining content.
+
+For example, interleaving calls to `get_next_line(3)` and `get_next_line(4)` could mix the remaining content of the two files.
+
+### The Solution
+
+All helper functions (`join_free`, `read_to_save`, `extract_line`, and `update_save`) operate on a single `char *save` passed as a parameter.
+
+This means they remain identical to the mandatory implementation.
+
+Only `get_next_line()` changes its static variable into an array indexed by file descriptor:
+
+```
 static char	*save[1048576];
 ```
 
-`save[fd]` is the leftover of that file descriptor and nothing else. It is
-still **one** static variable (one array), and all slots start at `NULL`.
+Each descriptor has its own independent buffer:
 
 ```
-get_next_line(3)  ->  save[3] = "de"
-get_next_line(4)  ->  save[4] = "w"      (save[3] is not touched)
-get_next_line(3)  ->  continues from "de"
+save[fd]
 ```
 
-**Bounds check.** `fd` is used as an index, so a value outside the array
-(`fd < 0` or `fd >= 1048576`) is rejected with `NULL` before any access.
-Otherwise `ft_free(&save[fd])` would free and write in memory that does not
-belong to the array.
+This isolates the remaining content of each file descriptor while still using only one static variable.
 
-**Memory.** The array has 1048576 slots of 8 bytes, so about 8 MB. It is
-stored in static memory (`.bss`), not on the stack. The value 1048576 is the
-default `fs.nr_open` limit on Linux, the highest value a file descriptor can
-reach. A slot is freed when its file descriptor reaches the end of the file
-or an error; if the caller stops reading earlier, that slot stays allocated
-until the program exits.
+Since static variables are automatically initialized to zero, every array element initially contains `NULL`.
+
+### Example
+
+```
+get_next_line(3)  -> save[3] = "de"
+get_next_line(4)  -> save[4] = "w"
+                   save[3] remains unchanged
+
+get_next_line(3)  -> continues reading from "de"
+```
+
+### Bounds Check
+
+Because `fd` is used as an array index, invalid descriptors must be rejected before accessing the array:
+
+```
+if (fd < 0 || fd >= 1048576)
+    return (NULL);
+```
+
+### Memory Considerations
+
+The array contains 1,048,576 pointers.
+
+On a 64-bit system, this requires approximately 8 MB of static memory, usually stored in the `.bss` section.
+
+Each slot is freed automatically when its corresponding file descriptor reaches EOF or encounters a read error.
+
+**Note:** The array size is a fixed implementation limit, not a universal Linux file descriptor limit. Linux's `fs.nr_open` is a configurable kernel limit and may differ between systems.
 
 ## Resources
 
 ### References
 
-- [static variables in C](https://www.geeksforgeeks.org/c/static-variables-in-c/)
-- [Using read() system call](https://stackoverflow.com/questions/26723437/using-read-system-call)
-- [How a Linux System Call Actually Works](https://medium.com/@sagarmadala/linux-system-calls-explained-a1356dbf9ced)
+- Static variables in C.
+- Using the `read()` system call.
+- How a Linux system call actually works.
 
-### Use of AI
+## Use of AI
 
-- AI was used to explain how `static` variables keep their value between
-  calls, and how `read()` moves the offset of a file descriptor.
-- AI was used to review the finished code and to point out a behavior
-  problem in `read_to_save()` (an unnecessary `read()` call), which I fixed
-  myself.
-- AI was used to help write this README.
-- All the code was written by me.
+AI was used for:
+
+- Explaining how static variables retain their values between function calls.
+- Understanding how `read()` advances a file descriptor's offset.
+- Reviewing edge cases and memory management.
+- Analyzing time complexity, especially capacity growth in `join_free()` and chunk-based newline detection.
+- Checking 42 Norminette compliance.
+- Structuring and updating this README.
+
+**All code was written and tested by me.**
+
+Clarify the newline search complexityShow the actual project tree

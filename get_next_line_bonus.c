@@ -12,36 +12,54 @@
 
 #include "get_next_line_bonus.h"
 
-static char	*join_free(char *save, char *buffer)
+static char	*join_free(char *save, char *buffer, size_t *len,
+		size_t *capacity)
 {
 	char	*tmp;
+	size_t	chunk_len;
+	size_t	needed;
 
-	tmp = ft_strjoin(save, buffer);
-	free(save);
-	return (tmp);
+	chunk_len = ft_strlen(buffer);
+	needed = *len + chunk_len + 1;
+	if (needed > *capacity)
+	{
+		while (*capacity < needed)
+			*capacity *= 2;
+		tmp = malloc(*capacity);
+		if (!tmp)
+			return (ft_free(&save));
+		tmp[0] = '\0';
+		ft_strlcat(tmp, save, *capacity);
+		free(save);
+		save = tmp;
+	}
+	ft_strlcat(save + *len, buffer, chunk_len + 1);
+	*len += chunk_len;
+	return (save);
 }
 
-static char	*read_to_save(int fd, char *save)
+static char	*read_to_save(int fd, char *save, char *buffer)
 {
-	char	*buffer;
-	ssize_t	bytes_read;
+	ssize_t		bytes_read;
+	size_t		len;
+	size_t		capacity;
+	int			newline;
 
-	buffer = malloc((size_t)BUFFER_SIZE + 1);
-	if (!buffer)
-		return (ft_free(&save));
+	len = ft_strlen(save);
+	capacity = len + 1;
+	newline = has_newline(save);
 	bytes_read = 1;
-	while (bytes_read > 0 && has_newline(save) == 0)
+	while (save && !newline && bytes_read > 0)
 	{
 		bytes_read = read(fd, buffer, BUFFER_SIZE);
 		if (bytes_read <= 0)
 			break ;
 		buffer[bytes_read] = '\0';
-		save = join_free(save, buffer);
-		if (!save || has_newline(save) == 1)
-			break ;
+		save = join_free(save, buffer, &len, &capacity);
+		newline = has_newline(buffer);
 	}
 	free(buffer);
-	if (bytes_read == -1)
+	if (bytes_read == -1 || !save)
 		return (ft_free(&save));
 	return (save);
 }
@@ -93,12 +111,21 @@ static char	*update_save(char *save, int i)
 
 char	*get_next_line(int fd)
 {
-	static char	*save[1024];
+	static char	*save[1048576];
+	char		*buffer;
 	char		*line;
 
-	if (BUFFER_SIZE <= 0 || fd < 0 || fd >= 1024)
+	if (BUFFER_SIZE <= 0 || fd < 0 || fd >= 1048576)
 		return (NULL);
-	save[fd] = read_to_save(fd, save[fd]);
+	if (!save[fd])
+		save[fd] = ft_strjoin("", "");
+	buffer = malloc((size_t)BUFFER_SIZE + 1);
+	if (!save[fd] || !buffer)
+	{
+		free(buffer);
+		return (ft_free(&save[fd]));
+	}
+	save[fd] = read_to_save(fd, save[fd], buffer);
 	if (!save[fd] || save[fd][0] == '\0')
 		return (ft_free(&save[fd]));
 	line = extract_line(save[fd]);
@@ -106,9 +133,6 @@ char	*get_next_line(int fd)
 		return (ft_free(&save[fd]));
 	save[fd] = update_save(save[fd], ft_strlen(line));
 	if (!save[fd])
-	{
-		free(line);
-		return (NULL);
-	}
+		return (ft_free(&line));
 	return (line);
 }
